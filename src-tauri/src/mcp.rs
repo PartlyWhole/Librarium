@@ -28,8 +28,10 @@ use std::time::{Duration, Instant};
 const SOCKET: &str = "mcp.sock";
 /// How long a call waits for the app to start, and then for its library to open.
 const START_WAIT: Duration = Duration::from_secs(30);
-/// The most characters `read` returns at once, and records `list` does.
-const READ_MAX: usize = 20_000;
+/// The most characters `read` returns at once: with what is said around them, within the 50,000
+/// Claude Code takes from a tool before putting its answer in a file instead.
+const READ_MAX: usize = 45_000;
+/// The most records `list` returns at once.
 const LIST_MAX: usize = 200;
 /// The MCP versions this speaks (they differ in nothing used here), the usual one first.
 const VERSIONS: [&str; 4] = ["2025-06-18", "2025-11-25", "2025-03-26", "2024-11-05"];
@@ -185,13 +187,13 @@ fn tools() -> Vec<Value> {
     let kind = || json!({ "type": "string", "enum": ["note", "board", "capture", "item"] });
     let space = || json!({ "type": "string", "enum": ["notes", "library"], "description": "Whose folders: those of notes and boards, or those of library items." });
     let folder = "A folder, such as \"Reading/Ellul\"; leave out for the top level.";
-    vec![
+    let mut all = vec![
         tool("search", "Searches the words of every record that isn't archived: notes, captures, and the full text of PDFs, books and saved pages. Gives passages, each with its record's ID and the offset to `read` from.",
             json!({ "text": text("The words to look for."), "kinds": { "type": "array", "items": kind(), "description": "Only these kinds." }, "limit": number("How many passages (20 unless given, 100 at most).") }), &["text"], reads()),
         tool("list", "Lists records by title, with their IDs and folders, 200 at a time.",
             json!({ "kind": kind(), "folder": text("Only what is in this folder and the folders in it."), "archived": { "type": "boolean", "description": "List what is archived instead." }, "start": number("How many to skip, to go on with a long list.") }), &[], reads()),
         tool("list_folders", "Lists the folders of notes (boards are kept there too) and of library items.", json!({}), &[], reads()),
-        tool("read", "Reads a record: a note's Markdown, a board's words, a capture's quotation with the user's words, or an item's text with its pages or chapters marked like ⟦p. 3⟧. Long texts come 20,000 characters at a time.",
+        tool("read", "Reads a record: a note's Markdown, a board's words, a capture's quotation with the user's words, or an item's text with its pages or chapters marked like ⟦p. 3⟧. Long texts come 45,000 characters at a time: go on from where each part stops to read all of it.",
             json!({ "id": text("The record's ID."), "start": number("The offset to read from, in characters (from `search`, or where the last reading stopped).") }), &["id"], reads()),
         tool("related", "Lists what is connected to a record: the records that link to it and, for an item, the captures taken from it.",
             json!({ "id": text("The record's ID.") }), &["id"], reads()),
@@ -215,7 +217,12 @@ fn tools() -> Vec<Value> {
             json!({ "paths": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "The files' full paths." }, "folder": text(folder) }), &["paths"], adds()),
         tool("save_page", "Saves a web page to the library, in the background: it takes up to a minute to appear.",
             json!({ "url": text("The page's address."), "folder": text(folder) }), &["url"], json!({ "readOnlyHint": false, "destructiveHint": false, "openWorldHint": true })),
-    ]
+    ];
+    // Claude Code also counts tokens, of which Greek or Chinese has more: this has it count
+    // characters alone for `read`.
+    let read = all.iter_mut().find(|t| t["name"] == "read").expect("listed above");
+    read["_meta"] = json!({ "anthropic/maxResultSizeChars": 100_000 });
+    all
 }
 
 /// Every tool's arguments: each uses the few it lists.
@@ -532,6 +539,7 @@ mod tests {
         let r = answer(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}"#).unwrap();
         assert_eq!(r["result"]["protocolVersion"], "2024-11-05");
         assert!(answer(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).is_none());
+        assert_eq!(tools().iter().filter(|t| !t["_meta"].is_null()).count(), 1);
         assert_eq!(answer(r#"{"id":2,"method":"nope"}"#).unwrap()["error"]["code"], -32601);
     }
 }
