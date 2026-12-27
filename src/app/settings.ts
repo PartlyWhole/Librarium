@@ -39,6 +39,22 @@ function radios(name: string, legend: string, options: [string, string][], value
     options.map(([v, label]) => h("label", { class: "radio" }, h("input", { type: "radio", name, value: v, checked: v === value, onchange: () => set(v) }), label)));
 }
 
+/** How to connect Claude: the command for Claude Code, and the settings for the Claude app. */
+function renderClaude(host: HTMLElement): void {
+  // Known before a click: the web view refuses a copy made after waiting.
+  void call<string>("app.program").then((program) => {
+    const command = `claude mcp add --scope user librarium -- '${program.replaceAll("'", "'\\''")}' mcp`;
+    const config = JSON.stringify({ mcpServers: { librarium: { command: program, args: ["mcp"] } } }, null, 2);
+    const copy = (text: string) => () => void navigator.clipboard.writeText(text).then(() => toast("Copied."), () => toast("It couldn’t be copied."));
+    replace(host,
+      h("p", { class: "muted" }, "Claude can search and read your library, write and edit notes, organise folders, archive, and add files and web pages. It can’t delete anything for good. What it reads is sent to Anthropic."),
+      h("div", { class: "row" },
+        h("button", { class: "button", onclick: copy(command) }, "Copy command for Claude Code"),
+        h("button", { class: "button", onclick: copy(config) }, "Copy settings for the Claude app")),
+      h("p", { class: "muted small" }, "Run the command in Terminal; or, in the Claude app, open Settings ▸ Developer ▸ Edit Config, add the settings to the file, and restart Claude."));
+  }).catch((e) => toast(errorText(e)));
+}
+
 function sections(): [string, Render][] {
   const row = (...buttons: [string, () => void][]) => h("div", { class: "row" }, buttons.map(([label, run]) => h("button", { class: "button", onclick: run }, label)));
   return [
@@ -53,6 +69,7 @@ function sections(): [string, Render][] {
       replace(host, h("div", { class: "field" }, h("label", { for: "day-start" }, "The day starts at "), select), h("p", { class: "muted small" }, "Writing after midnight but before this hour lands on the day before."));
     }],
     ["Sharing", renderSharingSettings],
+    ["Claude", renderClaude],
     ["Index", (host) => replace(host, h("p", { class: "muted small" }, "The index is rebuilt from your files whenever it is missing. Rebuilding never changes your files."), row(["Rebuild index", () => void rebuildIndex()]))],
     ...[later.captures, later.version].filter((s) => !!s).map((s): [string, Render] => [s.title, s.render]),
     ["Troubleshooting", (host) => replace(host, row(["Reveal logs", revealLogs]))],

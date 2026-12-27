@@ -6,7 +6,7 @@
 //!   `{"forget": id, "ms"}` hides a record's versions everywhere (permanent deletion).
 //!
 //! A version is taken when the app writes a record (at most every 5 minutes; the latest text
-//! is taken later by the ticker), whenever a record changes outside, and around a restore. The
+//! is taken later by the ticker), just before Claude changes one, whenever a record changes outside, and around a restore. The
 //! same bytes are never taken twice in a row. History never makes a write fail.
 
 use crate::error::{Context, Error, Result};
@@ -236,6 +236,13 @@ impl History {
     /// [`SPACING_MS`]; until then the record waits for the ticker.
     pub fn take(&self, e: &Entry, bytes: &[u8], origin: Origin) {
         if let Err(err) = self.try_take(e, bytes, origin, origin != Origin::App) {
+            log::warn!("a version of {} wasn’t kept: {err}", e.path);
+        }
+    }
+
+    /// Takes a version of a record's bytes now, however recent the last: before Claude changes it.
+    pub fn keep(&self, e: &Entry, bytes: &[u8]) {
+        if let Err(err) = self.try_take(e, bytes, Origin::App, true) {
             log::warn!("a version of {} wasn’t kept: {err}", e.path);
         }
     }

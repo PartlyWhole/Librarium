@@ -265,6 +265,17 @@ impl Notes {
         Ok(mine.iter().map(ToString::to_string).collect())
     }
 
+    /// Changes a shared note's text from outside its page (Claude): the change goes into the
+    /// document, and from there to the page or the file, as a colleague's would.
+    pub fn edit(&self, id: Id, f: impl FnOnce(&str) -> Result<String>) -> Result<()> {
+        let handle = self.handles.lock().unwrap().get(&id).cloned();
+        let handle = handle.ok_or_else(|| Error::io("The shared note is still being fetched. Try again in a moment."))?;
+        handle.with_document(|d| {
+            let text = f(&text_of(d))?;
+            d.transact(|tx| write_text(tx, &text)).map(|_| ()).map_err(|f| f.error)
+        })
+    }
+
     /// Where this person's cursor is in a shared note (and who they are), to colleagues there.
     pub fn cursor(&self, id: Id, mut data: Map<String, Value>, name: Option<String>) {
         let Some(handle) = self.handles.lock().unwrap().get(&id).cloned() else { return };

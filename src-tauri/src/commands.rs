@@ -65,6 +65,7 @@ pub fn dispatch(app: &App, method: &str, params: Value) -> Result<Value> {
             std::fs::create_dir_all(&app.logs)?;
             ok(app::reveal(&app.logs)?)
         }
+        "app.program" => ok(std::env::current_exe()?.display().to_string()),
         "folder.status" => ok(app.status()),
         "folder.open" => ok(app.open(Path::new(&p::<PathParams>(params)?.path))?),
         "folder.inspect" => ok(app::inspect(Path::new(&p::<PathParams>(params)?.path))),

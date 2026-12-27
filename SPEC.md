@@ -31,7 +31,7 @@ The file format is in [FORMAT.md](FORMAT.md); this file says what the app does a
 - **Deletion.** Nothing is deleted without two steps: archive first, then delete permanently
   with an explicit confirmation.
 
-**Not now:** sync, accounts, mobile, plug-ins, AI features, a calendar, templates, duplicate
+**Not now:** sync, accounts, mobile, plug-ins, AI features inside the app, a calendar, templates, duplicate
 detection.
 
 ## Startup and quit
@@ -729,6 +729,7 @@ Boards use Excalidraw. React is used only here.
 - **When a version is taken:**
   - at most every 5 minutes while writing in the app
   - on every outside change
+  - just before Claude changes one
   - before and after a restore
 
   The same bytes are never taken twice in a row.
@@ -797,6 +798,7 @@ Boards use Excalidraw. React is used only here.
 - **Library folder:** the path, Choose another folder…, Show in Finder.
 - **Daily notes:** the hour the day starts.
 - **Sharing:** the sync server's address (see Sharing).
+- **Claude:** what connects Claude to the library, to copy (see Claude).
 - **Index:** Rebuild index.
 - **Captures:** orphan files.
 - **Version:** "Librarium x.y.z" and Check for Updates….
@@ -914,6 +916,26 @@ in their own library; it works offline and catches up when the connection is bac
 - The server is the stock Automerge sync server (`@automerge/automerge-repo-sync-server`).
   Whoever runs it can read what passes through it; the private network is what keeps everyone
   else out. Pointers pass through it and are never stored.
+
+## Claude
+
+Claude can work in the library through an MCP server built into the app. It is reached only by a
+Claude the user has connected: Settings ▸ Claude copies the command for Claude Code (`claude mcp
+add …`) and the settings for the Claude app, and says that what Claude reads is sent to Anthropic.
+
+- **What it can do:**
+  - search, list and read records, a book's or PDF's text with its pages or chapters marked, and
+    see what is connected to one
+  - open today's note, make notes, and change words in a note or the user's words on a capture
+  - rename, move, make and move folders, archive and restore
+  - add files on this Mac, and save web pages
+- **What it can't do:** delete for good, take anything out of a folder shared with colleagues
+  (which would leave their libraries too), draw on boards, make captures, or change settings.
+- **Changes are the app's own.** They show at once, are kept in a note's history, and merge with
+  what is being typed there. An edit replaces words only where they are found exactly once. In a
+  shared note they go to colleagues as typing does. They aren't steps for ⌘Z.
+- **The app does the work.** If it isn't open, it is opened behind the other windows. Only this
+  Mac's user can reach it, and nothing listens on the network.
 
 ## Updates and releases
 
