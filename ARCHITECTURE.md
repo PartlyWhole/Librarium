@@ -39,6 +39,8 @@ src-tauri/src/            the backend: one crate, one module per concern
   dataset.rs              a database downloaded once when asked: its download, check and opening
   etymology.rs            word origins: lookups in their database (read-only)
   bible.rs                the Bible: chapters, word studies, grammar and search (read-only)
+  mcp.rs                  Claude's way in: `librarium mcp`, a process Claude runs, passes each
+                          tool call to the running app over a socket in app data
   devbridge.rs            development only: a browser can drive the backend (see below)
 
 src/                      the interface

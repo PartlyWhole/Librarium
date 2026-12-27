@@ -17,6 +17,7 @@ pub mod index;
 pub mod jobs;
 pub mod library;
 pub mod links;
+pub mod mcp;
 pub mod notes;
 pub mod reader;
 pub mod settings;
@@ -159,6 +160,7 @@ pub fn run() {
             }
             #[cfg(debug_assertions)]
             devbridge::start(state.clone());
+            mcp::listen(state.clone());
             state.open_saved_soon();
             app.manage(state);
             websave::init(app.handle().clone());
